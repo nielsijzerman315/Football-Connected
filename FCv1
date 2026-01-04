@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Football Connected</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0066cc">
+<style>
+body { font-family: Arial, sans-serif; background:#f4f4f4; margin:0; }
+#app { padding:15px; }
+input { width:100%; padding:10px; margin-bottom:10px; border-radius:6px; border:1px solid #ccc; }
+.item { background:#fff; padding:10px; margin:6px 0; border-radius:6px; cursor:pointer; }
+.item:hover { background:#eaeaea; }
+.section-title { margin-top:16px; font-weight:bold; }
+.back-button { color:#0066cc; cursor:pointer; margin-bottom:10px; }
+.search-item { background:#ffffcc; }
+.search-item:hover { background:#ffeb99; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <input id="search" placeholder="Zoek land of club...">
+  <div id="content"></div>
+</div>
+
+<script>
+// ================= FLAGS =================
+const flags = {
+"Nederland":"🇳🇱","Spanje":"🇪🇸","Mexico":"🇲🇽","Italië":"🇮🇹","België":"🇧🇪",
+"Brazilië":"🇧🇷","Japan":"🇯🇵","Qatar":"🇶🇦","Verenigde Arabische Emiraten":"🇦🇪",
+"China":"🇨🇳","Denemarken":"🇩🇰","Schotland":"🏴","Griekenland":"🇬🇷",
+"Ghana":"🇬🇭","Zuid-Afrika":"🇿🇦","Verenigde Staten":"🇺🇸","Chili":"🇨🇱",
+"Uruguay":"🇺🇾","Peru":"🇵🇪","Colombia":"🇨🇴","Ecuador":"🇪🇨",
+"Israël":"🇮🇱","Polen":"🇵🇱","Australië":"🇦🇺","Slowakije":"🇸🇰","Roemenië":"🇷🇴"
+};
+
+// ================= LANDEN =================
+const countries = [
+{ name:"Australië", clubs:["Sydney FC"] },
+{ name:"België", clubs:["K Beerschot VA","RSC Anderlecht"] },
+{ name:"Brazilië", clubs:["Athletico Paranaense","Cruzeiro","Palmeiras","Sao Paulo FC"] },
+{ name:"Chili", clubs:["Everton de Vina del Mar"] },
+{ name:"China", clubs:["Beijing Sinobo Guoan","Guangzhou R&F"] },
+{ name:"Denemarken", clubs:["FC Kopenhagen"] },
+{ name:"Griekenland", clubs:["AO Kerkyra United","Panathinaikos"] },
+{ name:"Israël", clubs:["Maccabi Tel Aviv"] },
+{ name:"Italië", clubs:["Bologna FC 1909","Como 1907","Fiorentina","Torino FC"] },
+{ name:"Japan", clubs:["Gamba Osaka","Sagan Tosu"] },
+{ name:"Mexico", clubs:["CF Pachuca","Club Leon","Coyotes de Tlaxcala FC"] },
+{ name:"Nederland", clubs:["Ajax","FC Volendam","Sparta Rotterdam","HFC Haarlem"] },
+{ name:"Polen", clubs:["Arka Gdynia","KS Cracovia"] },
+{ name:"Qatar", clubs:["Al Bidda SC"] },
+{ name:"Roemenië", clubs:["Dynamo Boekarest"] },
+{ name:"Schotland", clubs:["Celtic"] },
+{ name:"Slowakije", clubs:["AS Trencin"] },
+{ name:"Spanje", clubs:["FC Barcelona","Real Oviedo"] },
+{ name:"Uruguay", clubs:["CA Atenas de San Carlos"] },
+{ name:"Verenigde Arabische Emiraten", clubs:["Al Sharjah FC"] },
+{ name:"Verenigde Staten", clubs:["Colorado Rapids","Ajax Orlando America Prospects"] }
+].sort((a,b)=>a.name.localeCompare(b.name));
+
+// ================= CLUBS =================
+const clubs = [
+{
+name:"Ajax", land:"Nederland",
+multiClubNetwork:["Al Sharjah FC","Athletico Paranaense","Gamba Osaka","Al Bidda SC","Como 1907","FC Volendam","CF Pachuca"],
+partners:["FC Barcelona","FC Kopenhagen","Celtic","Beijing Sinobo Guoan","AO Kerkyra United","Dynamo Boekarest"],
+pastPartners:["K Beerschot VA","Ashanti Gold","Cape Town Spurs","Ajax Orlando America Prospects","Sagan Tosu","Sydney FC","AS Trencin","Guangzhou R&F","Sparta Rotterdam","HFC Haarlem","Palmeiras","Cruzeiro","Sao Paulo FC"],
+friends:["RSC Anderlecht","Maccabi Tel Aviv","Panathinaikos","KS Cracovia","Arka Gdynia","Fiorentina","Torino FC","Bologna FC 1909"]
+},
+{
+name:"CF Pachuca", land:"Mexico",
+ownNetwork:["CF Pachuca","Club Leon","Coyotes de Tlaxcala FC","Real Oviedo","Everton de Vina del Mar","CA Atenas de San Carlos"],
+multiClubNetworkOf:["Ajax"],
+pastPartners:["Colorado Rapids"]
+},
+{ name:"Real Oviedo", land:"Spanje", multiClubNetworkOf:["CF Pachuca"] },
+{ name:"Club Leon", land:"Mexico", multiClubNetworkOf:["CF Pachuca"] },
+{ name:"Coyotes de Tlaxcala FC", land:"Mexico", multiClubNetworkOf:["CF Pachuca"] },
+{ name:"Everton de Vina del Mar", land:"Chili", multiClubNetworkOf:["CF Pachuca"] },
+{ name:"CA Atenas de San Carlos", land:"Uruguay", multiClubNetworkOf:["CF Pachuca"] },
+
+// Ajax netwerk terug-links
+{ name:"FC Volendam", land:"Nederland", multiClubNetworkOf:["Ajax"] },
+{ name:"Como 1907", land:"Italië", multiClubNetworkOf:["Ajax"] },
+{ name:"Gamba Osaka", land:"Japan", multiClubNetworkOf:["Ajax"] },
+{ name:"Athletico Paranaense", land:"Brazilië", multiClubNetworkOf:["Ajax"] },
+{ name:"Al Sharjah FC", land:"Verenigde Arabische Emiraten", multiClubNetworkOf:["Ajax"] },
+{ name:"Al Bidda SC", land:"Qatar", multiClubNetworkOf:["Ajax"] },
+
+// Partners terug-links
+{ name:"FC Barcelona", land:"Spanje", partners:["Ajax"] },
+{ name:"FC Kopenhagen", land:"Denemarken", partners:["Ajax"] },
+{ name:"Celtic", land:"Schotland", partners:["Ajax"] },
+{ name:"Beijing Sinobo Guoan", land:"China", partners:["Ajax"] },
+{ name:"AO Kerkyra United", land:"Griekenland", partners:["Ajax"] },
+{ name:"Dynamo Boekarest", land:"Roemenië", partners:["Ajax"] },
+
+// Friends terug-links
+{ name:"RSC Anderlecht", land:"België", friends:["Ajax"] },
+{ name:"Maccabi Tel Aviv", land:"Israël", friends:["Ajax"] },
+{ name:"Panathinaikos", land:"Griekenland", friends:["Ajax"] },
+{ name:"KS Cracovia", land:"Polen", friends:["Ajax"] },
+{ name:"Arka Gdynia", land:"Polen", friends:["Ajax"] },
+{ name:"Fiorentina", land:"Italië", friends:["Ajax"] },
+{ name:"Torino FC", land:"Italië", friends:["Ajax"] },
+{ name:"Bologna FC 1909", land:"Italië", friends:["Ajax"] },
+
+// Past partners terug-links
+{ name:"K Beerschot VA", land:"België", pastPartners:["Ajax"] },
+{ name:"Ashanti Gold", land:"Ghana", pastPartners:["Ajax"] },
+{ name:"Cape Town Spurs", land:"Zuid-Afrika", pastPartners:["Ajax"] },
+{ name:"Ajax Orlando America Prospects", land:"Verenigde Staten", pastPartners:["Ajax"] },
+{ name:"Colorado Rapids", land:"Verenigde Staten", pastPartners:["CF Pachuca"] },
+{ name:"Sagan Tosu", land:"Japan", pastPartners:["Ajax"] },
+{ name:"Sydney FC", land:"Australië", pastPartners:["Ajax"] },
+{ name:"AS Trencin", land:"Slowakije", pastPartners:["Ajax"] },
+{ name:"Guangzhou R&F", land:"China", pastPartners:["Ajax"] },
+{ name:"Sparta Rotterdam", land:"Nederland", pastPartners:["Ajax"] },
+{ name:"HFC Haarlem", land:"Nederland", pastPartners:["Ajax"] },
+{ name:"Palmeiras", land:"Brazilië", pastPartners:["Ajax"] },
+{ name:"Cruzeiro", land:"Brazilië", pastPartners:["Ajax"] },
+{ name:"Sao Paulo FC", land:"Brazilië", pastPartners:["Ajax"] }
+];
+
+// ================= APP =================
+const content = document.getElementById("content");
+
+function showCountry(c){
+  content.innerHTML = `<h2>${flags[c.name]||"🌍"} ${c.name}</h2>`;
+  c.clubs.slice().sort().forEach(n=>{
+    const club = clubs.find(x=>x.name===n);
+    if(!club) return;
+    const d=document.createElement("div");
+    d.className="item";
+    d.innerText=(flags[club.land]||"🌍")+" "+club.name;
+    d.onclick=()=>showClub(club);
+    content.appendChild(d);
+  });
+}
+
+function showClub(c){
+  content.innerHTML="";
+  const back=document.createElement("div");
+  back.className="back-button";
+  back.innerText="⬅️ Terug naar "+c.land;
+  back.onclick=()=>showCountry(countries.find(x=>x.name===c.land));
+  content.appendChild(back);
+
+  content.innerHTML+=`<h2>${c.name}</h2>`;
+
+  addSection("Multi Club Netwerk",c.multiClubNetwork);
+  addSection("Grupo Pachuca",c.ownNetwork);
+  addSection("Onderdeel van netwerk",c.multiClubNetworkOf);
+  addSection("Samenwerkingen",c.partners);
+  addSection("Samenwerkingen in het verleden",c.pastPartners);
+  addSection("Bevriende supporters",c.friends);
+}
+
+function addSection(title,list){
+  if(!list||!list.length) return;
+  const t=document.createElement("div");
+  t.className="section-title";
+  t.innerText=title;
+  content.appendChild(t);
+
+  list.slice().sort().forEach(n=>{
+    const club=clubs.find(x=>x.name===n);
+    if(!club) return;
+    const d=document.createElement("div");
+    d.className="item";
+    d.innerText=(flags[club.land]||"🌍")+" "+club.name;
+    d.onclick=()=>showClub(club);
+    content.appendChild(d);
+  });
+}
+
+// ================= AUTOCOMPLETE =================
+const searchInput = document.getElementById("search");
+searchInput.addEventListener("input", ()=>{
+  const term = searchInput.value.toLowerCase().trim();
+  const existing = document.querySelectorAll('.search-item');
+  existing.forEach(e=>e.remove());
+
+  if(!term) return;
+
+  countries.filter(c=>c.name.toLowerCase().includes(term))
+      .forEach(c=>{
+        const div = document.createElement("div");
+        div.className="item search-item";
+        div.innerText = (flags[c.name]||"🌍")+" "+c.name;
+        div.onclick = ()=>{
+            showCountry(c);
+            searchInput.value="";
+        };
+        content.appendChild(div);
+      });
+
+  clubs.filter(club=>club.name.toLowerCase().includes(term))
+      .forEach(c=>{
+        const div = document.createElement("div");
+        div.className="item search-item";
+        div.innerText = (flags[c.land]||"🌍")+" "+c.name;
+        div.onclick = ()=>{
+            showClub(c);
+            searchInput.value="";
+        };
+        content.appendChild(div);
+      });
+});
+
+// ================= START =================
+countries.forEach(showCountry);
+</script>
+</body>
+</html>
